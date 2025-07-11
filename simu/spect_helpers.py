@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import opengate as gate
+import numpy as np
 from scipy.spatial.transform import Rotation
 import opengate.contrib.spect.siemens_intevo as intevo
 from opengate.actors.digitizers import Digitizer
@@ -176,7 +177,7 @@ def add_phantom_energy_resolution(sim, name):
     container = sim.add_volume("Tubs", f"{name}_source_container")
     container.mother = syringue
     container.rmin = 0
-    container.rmax = 0.8 * mm
+    container.rmax = 8 * mm
     container.dz = 1 * mm / 2.0 * mm
     container.material = "G4_AIR"
     container.color = red
@@ -209,6 +210,90 @@ def add_phantom_energy_resolution(sim, name):
 
     return syringue
 
+def add_phantom_energy_resolution_NEMA(sim, name, source_orientation):
+    # def
+    mm = gate.g4_units.mm
+    red = [1, 0.7, 0.7, 0.8]
+    blue = [0.5, 0.5, 1, 0.8]
+    gray = [0.5, 0.5, 0.5, 1]
+
+    # source glass tube
+    counting_vial = sim.add_volume("Tubs", f"{name}")
+    counting_vial.rmin = 0 * mm
+    counting_vial.rmax = 5 * mm
+    counting_vial.dz = 20 * mm / 2.0
+    counting_vial.translation = [-2700 * mm, 0, -9 * mm]
+    counting_vial.material = "G4_PLEXIGLASS"
+    # counting_vial.material = "G4_Pyrex_Glass"
+    # glass_tube.material = "G4_GLASS_LEAD"
+    # glass_tube.material = "G4_GLASS_PLATE"
+    counting_vial.color = blue
+
+    # source container
+    container = sim.add_volume("Tubs", f"{name}_source_container")
+    container.mother = counting_vial
+    container.rmin = 0
+    container.rmax = 1 * mm
+    container.dz = 1 * mm / 2.0 * mm
+    container.material = "G4_AIR"
+    container.color = red
+    container.translation = [0, 0, 9.5 * mm]
+
+    # source collimation
+    source_colli = sim.add_volume("Tubs", f"{name}_source_collimator")
+    source_colli.rmin = 0 * mm
+    source_colli.rmax = 28 * mm
+    source_colli.dz = 77 * mm / 2.0
+    source_colli.translation = [-2700 * mm, 14 * mm, -35 * mm]
+    source_colli.material = "Lead"
+    
+    source_colli_container = sim.add_volume("Tubs", f"{name}_source_colli_container")
+    source_colli_container.mother = source_colli
+    source_colli_container.rmin = 0 * mm
+    source_colli_container.rmax = 19 * mm
+    source_colli_container.dz = 60 * mm / 2.0
+    source_colli_container.translation = [0, 0, 8.501 * mm]
+    source_colli_container.color = red
+    source_colli_container.material = "G4_AIR"
+    
+    copper_plates = sim.add_volume("Box", f"{name}_copper_plates")
+    copper_plates.size = [100 * mm, 100 * mm, 2 * mm]
+    copper_plates.translation = [-2700 * mm, 20 * mm, 5 * mm]
+    copper_plates.material = "G4_Cu"
+    
+    if source_orientation == "X":
+        source_colli.rotation = Rotation.from_euler("Y", 90, degrees=True).as_matrix()
+        source_colli.translation = [-2727.5 * mm, 14 * mm, 0 * mm]
+        copper_plates.rotation = Rotation.from_euler("Y", 90, degrees=True).as_matrix()
+        copper_plates.translation = [-2685 * mm, 20 * mm, 0 * mm]
+
+    # water cube (to mimic Gantry and CT part)
+    gantry = sim.add_volume("Box", f"{name}_gantry")
+    gantry.size = [2000 * mm, 2000 * mm, 1000 * mm]
+    gantry.translation = [0, 0, 1000 * mm]
+    gantry.material = "G4_WATER"
+    gantry.color = blue
+
+    # concrete wall (to simulate the wall backside the vial)
+    concrete_wall = sim.add_volume("Box", f"{name}_concrete_wall")
+    concrete_wall.size = [1000 * mm, 3000 * mm, 3000 * mm]
+    concrete_wall.translation = [-3300 * mm, 0, 0 * mm]
+    concrete_wall.material = "G4_CONCRETE"
+    concrete_wall.color = blue
+
+    # support polystyrene
+    # polystyrene = sim.add_volume("Box", f"{name}_polystyrene")
+    # polystyrene.size = [590 * mm, 50 * mm, 400 * mm]
+    # polystyrene.translation = [
+    #     0,
+    #     cardboard.translation[1] - cardboard.size[1] / 2 - polystyrene.size[1] / 2,
+    #     polystyrene.size[2] / 2 - cardboard.size[2] / 2,
+    # ]
+    # polystyrene.material = "G4_POLYSTYRENE"
+    # polystyrene.color = red
+
+    return counting_vial
+
 
 def add_source_energy_resolution(sim, name, container, rad="Tc99m", aa_volumes=None):
     spectrum = get_spectrum(rad, "gamma")
@@ -222,6 +307,12 @@ def add_source_energy_resolution(sim, name, container, rad="Tc99m", aa_volumes=N
     source.energy.type = "spectrum_discrete"
     source.energy.spectrum_energies = spectrum.energies
     source.energy.spectrum_weights = spectrum.weights
+    if rad == "Lu177":
+        source.energy.spectrum_energies = np.append(source.energy.spectrum_energies, 0.055)
+        source.energy.spectrum_weights = np.append(source.energy.spectrum_weights, 0.05)
+        print(source.energy.spectrum_energies)
+        print(source.energy.spectrum_weights)
+    
     if aa_volumes is not None:
         source.direction.acceptance_angle.volumes = aa_volumes
         source.direction.acceptance_angle.intersection_flag = True

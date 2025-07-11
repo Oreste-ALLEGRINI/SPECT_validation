@@ -7,7 +7,7 @@ from spect_helpers import *
 from pathlib import Path
 
 
-def set_nema001_simulation(sim, simu_name):
+def set_nema001_simulation(sim, simu_name, source_orientation, source_collimation):
 
     # main options
     # sim.visu = True
@@ -67,7 +67,10 @@ def set_nema001_simulation(sim, simu_name):
     # phantom + (fake) table
     table = add_fake_table(sim, "table")
     table.translation = [0, 20.5 * cm, -130 * cm]
-    glass_tube = add_phantom_energy_resolution(sim, "phantom")
+    if source_collimation is True:
+        glass_tube = add_phantom_energy_resolution_NEMA(sim, "phantom", source_orientation)
+    else:
+        glass_tube = add_phantom_energy_resolution(sim, "phantom", source_orientation)
 
     # source without AA
     container = sim.volume_manager.get_volume(f"phantom_source_container")
