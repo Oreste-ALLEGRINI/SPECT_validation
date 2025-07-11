@@ -7,7 +7,7 @@ from spect_helpers import *
 from pathlib import Path
 
 
-def set_nema001_simulation(sim, simu_name, source_orientation, source_collimation):
+def set_nema001_simulation(sim, simu_name, source_orientation, source_collimation, collimator, radionuclide):
 
     # main options
     # sim.visu = True
@@ -56,7 +56,7 @@ def set_nema001_simulation(sim, simu_name, source_orientation, source_collimatio
     head, crystal = nm670.add_spect_two_heads(
         sim,
         "spect",
-        collimator_type= "plexi",
+        collimator_type= collimator,
         rotation_deg=15,
         crystal_size="5/8",
         debug=sim.visu,
@@ -70,17 +70,16 @@ def set_nema001_simulation(sim, simu_name, source_orientation, source_collimatio
     if source_collimation is True:
         glass_tube = add_phantom_energy_resolution_NEMA(sim, "phantom", source_orientation)
     else:
-        glass_tube = add_phantom_energy_resolution(sim, "phantom", source_orientation)
+        glass_tube = add_phantom_energy_resolution(sim, "phantom")
 
     # source without AA
     container = sim.volume_manager.get_volume(f"phantom_source_container")
-    #src = add_source_energy_resolution(sim, "source", container, "Tc99m")
-    src = add_source_energy_resolution(sim, "source", container, "Lu177")
+    src = add_source_energy_resolution(sim, "source", container, radionuclide)
     src.activity = activity
 
     # source with AA to speedup
     #container = sim.volume_manager.get_volume(f"phantom_source_container")
-    #src = add_source_energy_resolution(sim, "source", container, "Tc99m", [head.name])
+    #src = add_source_energy_resolution(sim, "source", container, radionuclide, [head.name])
     #src.activity = activity
 
     # physics
@@ -107,10 +106,13 @@ def set_nema001_simulation(sim, simu_name, source_orientation, source_collimatio
     ener_blur.output_filename = f"{simu_name}_energy.root" """
 
     # Two heads
-    #digit0 = add_digitizer_tc99m_wip(sim, crystal[0].name, "digitizer1", False)
-    #digit1 = add_digitizer_tc99m_wip(sim, crystal[1].name, "digitizer2", False)
-    digit0 = add_digitizer_lu177_wip(sim, crystal[0].name, "digitizer1", False)
-    digit1 = add_digitizer_lu177_wip(sim, crystal[1].name, "digitizer2", False)
+    if radionuclide == "Lu177":
+        digit0 = add_digitizer_lu177_wip(sim, crystal[0].name, "digitizer1", False)
+        digit1 = add_digitizer_lu177_wip(sim, crystal[1].name, "digitizer2", False)
+    else: # By default
+        digit0 = add_digitizer_tc99m_wip(sim, crystal[0].name, "digitizer1", False)
+        digit1 = add_digitizer_tc99m_wip(sim, crystal[1].name, "digitizer2", False)
+    
 
     proj0 = digit0.find_module("projection")
     proj0.output_filename = f"{simu_name}_projectionhead1.mhd"

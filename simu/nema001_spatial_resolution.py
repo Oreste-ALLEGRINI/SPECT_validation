@@ -4,9 +4,6 @@
 import opengate.contrib.spect.ge_discovery_nm670 as nm670
 from opengate import g4_units
 from nema001_helpers import set_nema001_simulation
-from opengate.contrib.spect.siemens_intevo import (
-    compute_plane_position_and_distance_to_crystal,
-)
 from spect_helpers import *
 import click
 
@@ -22,9 +19,16 @@ CONTEXT_SETTINGS = dict(help_option_names=["-h", "--help"])
     "--distance", "-d", default=27.5 * g4_units.cm, help="Distance source-detector in mm"
 )
 @click.option(
-    "--source_collimation", "-scol", default=False * g4_units.cm, help="NEMA-like collimation of the source"
+    "--source_collimation", "-scol", default=False, help="NEMA-like collimation of the source"
 )
-def go(source_orientation, fwhm_blur, distance, source_collimation):
+@click.option(
+    "--collimator", "-col", default="plexi", help="Set the collimator type : lehr, megp, hegp or plexi"
+)
+@click.option(
+    "--radionuclide", "-rad", default="Lu177", help="Set the radionuclide type : Tc99m, Lu177 or other radionuclide contained in ICRP 107 database"
+)
+
+def go(source_orientation, fwhm_blur, distance, source_collimation, collimator, radionuclide):
 
     # folders
     simu_name = f"nema001_{source_orientation}_blur_{fwhm_blur:.2f}_d_{distance:.2f}"
@@ -35,7 +39,7 @@ def go(source_orientation, fwhm_blur, distance, source_collimation):
     # main options
     # sim.visu = True
 
-    pos, crystal_distance, psd = compute_plane_position_and_distance_to_crystal("lehr")
+    pos, crystal_distance, psd = nm670.compute_plane_position_and_distance_to_crystal(collimator)
     print("User distance =", distance)
     print("Plane position =", pos)
     print("crystal_distance =", crystal_distance)
@@ -44,7 +48,7 @@ def go(source_orientation, fwhm_blur, distance, source_collimation):
     print("final radius =", distance)
 
     # create simulation
-    head, syringue, digit_blur = set_nema001_simulation(sim, simu_name, source_orientation, source_collimation)
+    head, syringue, digit_blur = set_nema001_simulation(sim, simu_name, source_orientation, source_collimation, collimator, radionuclide)
 
     # orientation of the linear source
     if source_orientation == "X":
