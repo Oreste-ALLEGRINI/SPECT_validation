@@ -52,13 +52,15 @@ def set_nema001_simulation(sim, simu_name, collimator, source_config, rad):
     # phantom + (fake) table
     table = add_fake_table(sim, "table")
     table.translation = [0, 20.65 * cm, 0]
-    glass_tube = add_phantom_spatial_resolution(sim, "phantom")
+    glass_tube = add_phantom(sim, "phantom")
     phantom_support = add_phantom_support(sim, "phantom_support")
 
     # source with AA to speedup
     # setup for 1 source
-    container = sim.volume_manager.get_volume(f"phantom_source_container")
-    src = add_source_spatial_resolution(sim, "source", container, rad) # , [head.name]
+    container1 = sim.volume_manager.get_volume(f"phantom_source_container")
+    container2 = sim.volume_manager.get_volume(f"phantom_source_container2")
+    container3 = sim.volume_manager.get_volume(f"phantom_source_container3")
+    src = add_sources_spatial_resolution_diff(sim, "source1", "source2", "source3", container1, container2, container3, rad) # , [head.name]
     src.activity = activity
 
     # physics
