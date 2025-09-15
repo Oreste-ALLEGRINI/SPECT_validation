@@ -154,7 +154,7 @@ def create_wood_material(sim):
     )
 
 
-def add_phantom_spatial_resolution(sim, name, scatter):
+def add_source_containers_diff(sim, name, scatter):
     # def
     mm = gate.g4_units.mm
     red = [1, 0.7, 0.7, 0.8]
@@ -165,7 +165,7 @@ def add_phantom_spatial_resolution(sim, name, scatter):
     glass_tube = sim.add_volume("Tubs", f"{name}")
     glass_tube.rmin = 0 * mm
     glass_tube.rmax = 0.75 * mm
-    glass_tube.dz = 70 * mm / 2.0
+    glass_tube.dz = 70 * mm
     glass_tube.translation = [0, 0, 0]
     # glass_tube.material = "G4_PLEXIGLASS"
     glass_tube.material = "G4_Pyrex_Glass"
@@ -178,7 +178,7 @@ def add_phantom_spatial_resolution(sim, name, scatter):
     container.mother = glass_tube
     container.rmin = 0
     container.rmax = 0.5 * mm
-    container.dz = 70 * mm / 2.0 - 1 * mm
+    container.dz = 2 * mm
     container.material = "G4_AIR"
     container.color = red
 
@@ -204,7 +204,7 @@ def add_phantom_spatial_resolution(sim, name, scatter):
 
     return glass_tube
 
-def add_phantom_spatial_resolution_2sources(sim, name, scatter):
+def add_source_containers_nodiff(sim, name):
     # def
     mm = gate.g4_units.mm
     red = [1, 0.7, 0.7, 0.8]
@@ -216,7 +216,7 @@ def add_phantom_spatial_resolution_2sources(sim, name, scatter):
     glass_tube.rmin = 0 * mm
     glass_tube.rmax = 0.75 * mm
     glass_tube.dz = 70 * mm / 2.0
-    glass_tube.translation = [0, 0, 0]
+    glass_tube.translation = [0, 0, -15 * mm]
     # glass_tube.material = "G4_PLEXIGLASS"
     glass_tube.material = "G4_Pyrex_Glass"
     # glass_tube.material = "G4_GLASS_LEAD"
@@ -228,19 +228,18 @@ def add_phantom_spatial_resolution_2sources(sim, name, scatter):
     container.mother = glass_tube
     container.rmin = 0
     container.rmax = 0.5 * mm
-    container.dz = 70 * mm / 2.0 - 1 * mm
+    container.dz = 2 * mm / 2.0
+    container.translation = [0, 0, 34 * mm]
     container.material = "G4_AIR"
     container.color = red
 
+    # capilaire 2 
     glass_tube2 = sim.add_volume("Tubs", f"{name}_2")
     glass_tube2.rmin = 0 * mm
     glass_tube2.rmax = 0.75 * mm
     glass_tube2.dz = 70 * mm / 2.0
-    glass_tube2.translation = [100 * mm, 0, 0]
-    # glass_tube.material = "G4_PLEXIGLASS"
+    glass_tube2.translation = [75 * mm, 0, 35 * mm]
     glass_tube2.material = "G4_Pyrex_Glass"
-    # glass_tube.material = "G4_GLASS_LEAD"
-    # glass_tube.material = "G4_GLASS_PLATE"
     glass_tube2.color = blue
 
     # source2 container
@@ -248,51 +247,33 @@ def add_phantom_spatial_resolution_2sources(sim, name, scatter):
     container2.mother = glass_tube2
     container2.rmin = 0
     container2.rmax = 0.5 * mm
-    container2.dz = 70 * mm / 2.0 - 1 * mm
+    container2.dz = 70 * mm / 2.0
+    container2.translation = [0, 0, 34 * mm]
     container2.material = "G4_AIR"
     container2.color = red
+    
+    # capilaire 3
+    glass_tube3 = sim.add_volume("Tubs", f"{name}_3")
+    glass_tube3.rmin = 0 * mm
+    glass_tube3.rmax = 0.75 * mm
+    glass_tube3.dz = 70 * mm / 2.0
+    glass_tube3.translation = [75 * mm, 0, 35 * mm]
+    glass_tube3.material = "G4_Pyrex_Glass"
+    glass_tube3.color = blue
 
-    # support cardboard
-    if scatter is False:
-        create_wood_material(sim)
-        cardboard = sim.add_volume("Box", f"{name}_cardboard")
-        cardboard.size = [245 * mm, 75 * mm, 125 * mm]
-        cardboard.translation = [0, -cardboard.size[1] / 2 - glass_tube.rmax, 0] #-50 * mm] # Translation for 2 sources setup in X axis
-        cardboard.material = "WoodFibers"
-        cardboard.color = gray
+    # source3 container
+    container3 = sim.add_volume("Tubs", f"{name}_source3_container")
+    container3.mother = glass_tube2
+    container3.rmin = 0
+    container3.rmax = 0.5 * mm
+    container3.dz = 70 * mm / 2.0
+    container3.translation = [0, 0, 34 * mm]
+    container3.material = "G4_AIR"
+    container3.color = red
 
-        # support polystyrene
-        polystyrene = sim.add_volume("Box", f"{name}_polystyrene")
-        polystyrene.size = [590 * mm, 50 * mm, 400 * mm]
-        polystyrene.translation = [
-            0,
-            cardboard.translation[1] - cardboard.size[1] / 2 - polystyrene.size[1] / 2,
-            polystyrene.size[2] / 2 - cardboard.size[2] / 2, #- 50 * mm, 
-        ]
-        polystyrene.material = "G4_POLYSTYRENE"
-        polystyrene.color = red
+    return glass_tube, glass_tube2, glass_tube3
 
-    return glass_tube, glass_tube2
-
-def add_source_spatial_resolution(sim, name, container, rad="Lu177", aa_volumes=None):
-    spectrum = get_spectrum(rad, "gamma")
-    source = sim.add_source("GenericSource", name)
-    source.attached_to = container.name
-    source.particle = "gamma"
-    source.position.type = "cylinder"
-    source.position.radius = container.rmax
-    source.position.dz = container.dz
-    source.direction.type = "iso"
-    source.energy.type = "spectrum_discrete"
-    source.energy.spectrum_energies = spectrum.energies
-    source.energy.spectrum_weights = spectrum.weights
-    if aa_volumes is not None:
-        source.direction.acceptance_angle.volumes = aa_volumes
-        source.direction.acceptance_angle.intersection_flag = True
-        source.direction.acceptance_angle.skip_policy = "SkipEvents"
-    return source
-
-def add_2sources_spatial_resolution(sim, name, name2, container, container2, rad="Lu177", aa_volumes=None):
+def add_sources_spatial_resolution_diff(sim, name, name2, name3, container, container2, container3, rad="Lu177", aa_volumes=None):
     spectrum = get_spectrum(rad, "gamma")
     source = sim.add_source("GenericSource", name)
     source.attached_to = container.name
@@ -323,10 +304,53 @@ def add_2sources_spatial_resolution(sim, name, name2, container, container2, rad
         source2.direction.acceptance_angle.volumes = aa_volumes
         source2.direction.acceptance_angle.intersection_flag = True
         source2.direction.acceptance_angle.skip_policy = "SkipEvents"
+    
+    source3 = sim.add_source("GenericSource", name3)
+    source3.attached_to = container3.name
+    source3.particle = "gamma"
+    source3.position.type = "cylinder"
+    source3.position.radius = container3.rmax
+    source3.position.dz = container3.dz
+    source3.direction.type = "iso"
+    source3.energy.type = "spectrum_discrete"
+    source3.energy.spectrum_energies = spectrum.energies
+    source3.energy.spectrum_weights = spectrum.weights
+    if aa_volumes is not None:
+        source3.direction.acceptance_angle.volumes = aa_volumes
+        source3.direction.acceptance_angle.intersection_flag = True
+        source3.direction.acceptance_angle.skip_policy = "SkipEvents"
 
-    return source, source2
+    return source, source2, source3
 
-def add_PMMA_plates(sim, name="PMMA_plates"):
+def add_phantom_support(sim, name="phantom_support"):
+    """
+    Add the experimental phantom support
+    """
+    # unit
+    mm = gate.g4_units.mm
+    cm = gate.g4_units.cm
+    cm3 = gate.g4_units.cm3
+    deg = gate.g4_units.deg
+    gcm3 = gate.g4_units.g / cm3
+    
+    # colors
+    red = [1, 0.7, 0.7, 0.1]
+    
+    phantom_support= sim.add_volume("Tubs", f"{name}")
+    phantom_support.mother = "world"
+    phantom_support.rmax = 240 * mm
+    phantom_support.rmin = 230 * mm
+    phantom_support.dz = 100 * cm / 2.0
+    phantom_support.sphi = 0 * deg
+    phantom_support.dphi = 30 * deg
+    phantom_support.translation = [0, 25 * cm, 0]
+    phantom_support.rotation = Rotation.from_euler("z", 15, degrees=True).as_matrix()
+    phantom_support.material = "G4_PLEXIGLASS"
+    phantom_support.color = red
+    
+    return phantom_support
+
+def add_phantom(sim, name="phantom"):
     """
     Add PMMA_plates to simulate NEMA spatial
     """
@@ -341,26 +365,76 @@ def add_PMMA_plates(sim, name="PMMA_plates"):
     # colors
     red = [1, 0.7, 0.7, 0.1]
     white = [1, 1, 1, 0.1]
+    
+    # global box
+    phantom_global = sim.add_volume("Box", f"{name}_global")
+    phantom_global = "world"
+    phantom_global.size = [20 * cm, 3 * cm, 20 * cm]  #[X, Z, Y]
 
-    # bottom bed
-    bottom_plates = sim.add_volume("Box", f"{name}_bottom")
-    bottom_plates.mother = "world"
-    bottom_plates.size = [35 * cm, 35 * cm, 50 * mm]
-    bottom_plates.material = "G4_PLEXIGLASS"
-    bottom_plates.translation = [0, 0 * cm, -0.25 * cm]
-    bottom_plates.rotation = Rotation.from_euler("x", 90, degrees=True).as_matrix()
-    bottom_plates.color = white
+    # base
+    phantom_base = sim.add_volume("Box", f"{name}_base")
+    phantom_base.mother = phantom_global.name
+    phantom_base.size = [20 * cm, 3 * cm, 5 * cm]
+    phantom_base.material = "G4_PLEXIGLASS"
+    phantom_base.translation = [0, 0 * cm, -0.25 * cm]
+    phantom_base.rotation = Rotation.from_euler("x", 90, degrees=True).as_matrix()
+    phantom_base.color = white
 
-    # top plates
-    top_plates = sim.add_volume("Box", f"{name}_top")
-    top_plates.mother = "world"
-    top_plates.size = [35 * cm, 35 * cm, 100 * mm]
-    top_plates.material = "G4_PLEXIGLASS"
-    top_plates.translation = [0, 0 * cm, 0.25 * cm]
-    top_plates.rotation = Rotation.from_euler("x", 90, degrees=True).as_matrix()
-    top_plates.color = white
+    # tubs
+    tub1 = sim.add_volume("Tubs", f"{name}_tub1")
+    tub1.mother = phantom_global.name
+    tub1.rmax = 10 * mm
+    tub1.rmin = 0 * mm
+    tub1.dz = 15 * cm / 2.0
+    tub1.material = "G4_PLEXIGLASS"
+    tub1.translation = [-75 * mm, 0 * cm, -25 * mm]
+    tub1.rotation = Rotation.from_euler("x", 90, degrees=True).as_matrix()
+    tub1_hole = sim.add_volume("Tubs", f"{name}_tub1_hole")
+    tub1_hole.mother = tub1.name
+    tub1_hole.rmax = 1.6 * mm
+    tub1_hole.rmin = 0 * mm
+    tub1_hole.dz = 5 * cm / 2.0
+    tub1_hole.translation = [0, 0, 5 * cm]
+    tub1_hole.material = "G4_AIR"
+    tub1.color = white
+    
+    # tub2
+    tub2 = sim.add_volume("Tubs", f"{name}_tub2")
+    tub2.mother = phantom_global.name
+    tub2.rmax = 10 * mm
+    tub2.rmin = 0 * mm
+    tub2.dz = 10 * cm / 2.0
+    tub2.material = "G4_PLEXIGLASS"
+    tub2.translation = [0, 0 * cm, 0 * cm]
+    tub2.rotation = Rotation.from_euler("x", 90, degrees=True).as_matrix()
+    tub2_hole = sim.add_volume("Tubs", f"{name}_tub2_hole")
+    tub2_hole.mother = tub2.name
+    tub2_hole.rmax = 1.6 * mm
+    tub2_hole.rmin = 0 * mm
+    tub2_hole.dz = 5 * cm / 2.0
+    tub2_hole.translation = [0, 0, 2.5 * cm]
+    tub2_hole.material = "G4_AIR"
+    tub2.color = white
+    
+    # tub3
+    tub3 = sim.add_volume("Tubs", f"{name}_tub3")
+    tub3.mother = phantom_global.name
+    tub3.rmax = 10 * mm
+    tub3.rmin = 0 * mm
+    tub3.dz = 5 * cm / 2.0
+    tub3.material = "G4_PLEXIGLASS"
+    tub3.translation = [0, 0 , -25 * mm]
+    tub3.rotation = Rotation.from_euler("x", 90, degrees=True).as_matrix()
+    tub3_hole = sim.add_volume("Tubs", f"{name}_tub3_hole")
+    tub3_hole.mother = tub3.name
+    tub3_hole.rmax = 1.6 * mm
+    tub3_hole.rmin = 0 * mm
+    tub3_hole.dz = 5 * cm / 2.0
+    tub3_hole.translation = [0, 0, 0 * cm]
+    tub3_hole.material = "G4_AIR"
+    tub3.color = white
 
-    return top_plates, bottom_plates
+    return phantom_global
 
 def add_digitizer_tc99m_wip(sim, crystal_name, name, spectrum_channel=True):
     # create main chain
